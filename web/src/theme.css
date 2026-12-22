@@ -1461,6 +1461,20 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
 .xp-order-box > .flex-1 { display: none; }
 .xp-order-box > button { flex: 1 1 0; justify-content: center; text-align: center; }
 
+/* 三套浅色配色（果冻、黑白灰、马卡龙）：顶栏、右边的下单框、商品页头图原来是照黑金写死的深底或白字，字看不清。换成各配色自己的底色和字色 */
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav { background: var(--xp-nav-bg); border-bottom-color: var(--xp-border); box-shadow: 0 6px 20px rgba(64, 54, 77, 0.08); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav-link[data-on="true"] { background: var(--xp-selected-bg); box-shadow: none; }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) :is(.xp-topnav-search, .xp-topnav-cart, .xp-lang-toggle) { background: var(--xp-inset); border-color: var(--xp-border); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav-search:focus-within { border-color: var(--xp-border-strong); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-lang-toggle button[data-on="true"] { background: var(--xp-surface); box-shadow: 0 1px 4px rgba(64, 54, 77, 0.18); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) :is(.xp-glass-card, .xp-order-box) { background: var(--xp-surface); border-color: var(--xp-border); box-shadow: var(--xp-card-shadow); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="text-white"] { color: var(--xp-text); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="text-white/"] { color: var(--xp-dim); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="border-white/"] { border-color: var(--xp-border-strong); }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-hero { color: var(--xp-text); }
+.ui-shell[data-theme="jelly"] .xp-hero .metal-title { background: none !important; color: var(--xp-text) !important; -webkit-text-fill-color: currentColor !important; filter: none; }
+.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-hero > div:first-child > button { color: var(--xp-text); background: rgba(255, 255, 255, 0.6); border-color: var(--xp-border-strong); }
+
 /* 手机：进商品页时底部只留这一条合计栏（主导航隐藏） */
 .xp-order-bar { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55) !important; }
 .xp-cart-bar { animation: xp-bar-in 0.46s var(--ease-smooth) both; }

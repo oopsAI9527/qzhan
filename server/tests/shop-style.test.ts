@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LITE_COLOURS, LITE_PALETTES, SHOP_STYLES, shopStyleOf } from "../../web/src/themes";
+import { LITE_COLOURS, LITE_PALETTES, SHOP_STYLES, shopStyleOf, THEME_IDS } from "../../web/src/themes";
 import { PLAN_FEATURES } from "../src/core/plan";
 import { WIDGETS } from "../src/core/widgets";
 
@@ -91,5 +91,33 @@ describe("外观: first the style, then its colours", () => {
     expect(admin).toContain('{page === "theme" && <ShopLookPage');
     expect(admin).not.toContain("ShopTemplatePicker");
     expect(web("LiteShop.tsx")).not.toContain("ShopTemplatePicker");
+  });
+});
+
+// 2026-12-22: on a computer the 商城版's top bar and order box had 黑金's dark background written in, under the light colours' dark words
+describe("the 商城版's light colours are readable on a computer", () => {
+  const css = web("theme.css");
+  const LIGHT = ["jelly", "mono", "macaron"];
+  const group = `.ui-shell:is(${LIGHT.map((t) => `[data-theme="${t}"]`).join(", ")})`;
+  /** a rule's declarations, by its exact selector */
+  const rule = (sel: string) => { const i = css.indexOf(`${sel} {`); return i < 0 ? `no rule for ${sel}` : css.slice(i + sel.length + 2, css.indexOf("}", i)); };
+  test("every light colour is in the group", () => {
+    const light = THEME_IDS.filter((t) => /color-scheme:\s*light/.test(css.slice(css.indexOf(`.ui-shell[data-theme="${t}"], .xp-theme-scope[data-theme="${t}"] {`)).split("}")[0]!));
+    expect([...light].sort()).toEqual([...LIGHT].sort());
+  });
+  test("the top bar, the order box and the product page's head wear the colour's own background and words", () => {
+    expect(rule(`${group} .xp-topnav`)).toContain("background: var(--xp-nav-bg)");
+    expect(rule(`${group} :is(.xp-glass-card, .xp-order-box)`)).toContain("background: var(--xp-surface)");
+    expect(rule(`${group} .xp-order-box [class*="text-white"]`)).toContain("color: var(--xp-text)");
+    expect(rule(`${group} .xp-hero`)).toContain("color: var(--xp-text)");
+  });
+  test("those words on that background: contrast at least 7", () => {
+    const lum = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+    for (const t of LIGHT) {
+      const own = css.slice(css.indexOf(`.ui-shell[data-theme="${t}"], .xp-theme-scope[data-theme="${t}"] {`)).split("}")[0]!;
+      const v = (name: string) => own.match(new RegExp(`${name}: (#[0-9a-f]{6});`))![1]!;
+      const [a, b] = [lum(v("--xp-surface")), lum(v("--xp-text"))];
+      expect([t, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 7]).toEqual([t, true]);
+    }
   });
 });
