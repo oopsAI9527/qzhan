@@ -477,6 +477,19 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
   .xp-rec-card { transition: transform 0.5s var(--ease-smooth), box-shadow 0.4s ease; }
 }
 
+/* 商品主图（ProductCover.tsx）：手机上铺满卡片顶部，宽屏放在右上角，字给它让出位置 */
+.xp-rec-cover { display: block; position: relative; flex: none; margin: -20px -20px 16px; aspect-ratio: 16 / 9; overflow: hidden; }
+.xp-rec-cover img, .xp-matte-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 640px) {
+  .xp-rec-cover { position: absolute; top: 24px; right: 24px; width: 280px; margin: 0; border-radius: 16px; }
+  .xp-rec-cover ~ p, .xp-rec-cover + div { padding-right: 296px; }
+}
+/* 商品页最上面：整张图铺满卡片的宽，太高的图最多显示 460px */
+.xp-hero-cover { display: block; margin: -24px -24px 20px; }
+.xp-hero-cover img { display: block; width: 100%; max-height: 460px; object-fit: cover; }
+/* 「分享」压在图上：深色底，白底的图上也看得清 */
+.xp-hero-cover + div > button { background: rgba(0, 0, 0, 0.55); }
+
 /* ---- 3) 哑光正方形商品卡：磨砂、无反光、无渐变高光 ---- */
 .xp-product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 900px) { .xp-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
@@ -509,6 +522,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
   width: 44px !important; height: 44px !important; border-radius: 12px !important;
 }
 .xp-matte-card { padding: 11px !important; }
+/* 有主图的商品：图铺满卡片顶部，代替小图标；z-index 让各配色的高光、颗粒层不盖在图上 */
+.xp-matte-card .xp-matte-cover { display: block; position: relative; z-index: 1; margin: -11px -11px 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--xp-surface-3); }
 .xp-matte-card > * { flex-shrink: 0; }
 /* narrow cards: price and 黑金 pill each stay on one line; the pill drops below the price when there is no room */
 .xp-matte-card .xp-price-bar { flex-wrap: wrap !important; row-gap: 4px; }
