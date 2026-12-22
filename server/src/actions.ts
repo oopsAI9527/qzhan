@@ -6153,16 +6153,16 @@ export const Actions = {
         id: z.number(), name: z.string(), subtitle: z.string(), accent: z.string(), isFeatured: z.number(), categoryId: z.number().nullable(), en: z.record(z.string(), z.string()).default({}),
         coverUrl: z.string().default(""), // 0208 商品主图
         specs: z.array(z.object({
-          id: z.number(), name: z.string(), description: z.string(), intro: z.string(), mustRead: z.string(), mustReadAck: z.number().default(0),
+          id: z.number(), name: z.string(), description: z.string(), intro: z.string(), mustRead: z.string(), mustReadAck: z.number().default(0), logoUrl: z.string().default(""),
           priceYuan: z.number(), basePriceYuan: z.number().optional(), inventoryMode: z.string(), inventoryQty: z.number(), lowStockThreshold: z.number(), isSellable: z.number(), isFeatured: z.number(), isSourced: z.number(), stockLevel: z.string(), soldCount: z.number(), saleNotice: z.string().default(""), maxPerOrder: z.number().default(10), isGpt: z.boolean().default(false), en: z.record(z.string(), z.string()).default({}),
           fulfillment: z.array(z.object({ id: z.number(), name: z.string(), description: z.string(), priceDeltaYuan: z.number(), requiredFields: z.array(z.object({ key: z.string(), label: z.string(), placeholder: z.string(), required: z.boolean(), secret: z.boolean(), multiline: z.boolean().default(false) })) })),
           payments: z.array(z.object({ id: z.number(), name: z.string(), description: z.string(), methodKey: z.string() })),
         })),
       })),
       recommended: z.array(z.object({
-        brand: z.object({ id: z.number(), name: z.string(), subtitle: z.string(), accent: z.string(), isFeatured: z.number() }),
+        brand: z.object({ id: z.number(), name: z.string(), subtitle: z.string(), accent: z.string(), isFeatured: z.number(), logoUrl: z.string().default(""), coverUrl: z.string().default("") }),
         spec: z.object({
-          id: z.number(), name: z.string(), description: z.string(), intro: z.string(), mustRead: z.string(), mustReadAck: z.number().default(0),
+          id: z.number(), name: z.string(), description: z.string(), intro: z.string(), mustRead: z.string(), mustReadAck: z.number().default(0), logoUrl: z.string().default(""),
           priceYuan: z.number(), basePriceYuan: z.number().optional(), inventoryMode: z.string(), inventoryQty: z.number(), lowStockThreshold: z.number(), isSellable: z.number(), isFeatured: z.number(), isSourced: z.number(), stockLevel: z.string(), soldCount: z.number(), saleNotice: z.string().default(""), maxPerOrder: z.number().default(10), isGpt: z.boolean().default(false), en: z.record(z.string(), z.string()).default({}),
           fulfillment: z.array(z.object({ id: z.number(), name: z.string(), description: z.string(), priceDeltaYuan: z.number(), requiredFields: z.array(z.object({ key: z.string(), label: z.string(), placeholder: z.string(), required: z.boolean(), secret: z.boolean(), multiline: z.boolean().default(false) })) })),
           payments: z.array(z.object({ id: z.number(), name: z.string(), description: z.string(), methodKey: z.string() })),
@@ -6174,7 +6174,7 @@ export const Actions = {
       branding: z.object({ storeName: z.string(), contact: z.string(), color: z.string(), logoUrl: z.string(), theme: z.string() }).nullable(),
       // 合作伙伴店铺专属：该合作伙伴绑定的选品池商品（主站前台恒为空数组）
       sourcedSpecs: z.array(z.object({
-        id: z.number(), name: z.string(), description: z.string(), intro: z.string(), mustRead: z.string(), mustReadAck: z.number().default(0),
+        id: z.number(), name: z.string(), description: z.string(), intro: z.string(), mustRead: z.string(), mustReadAck: z.number().default(0), logoUrl: z.string().default(""),
         priceYuan: z.number(), basePriceYuan: z.number().optional(), inventoryMode: z.string(), inventoryQty: z.number(), lowStockThreshold: z.number(), isSellable: z.number(), isFeatured: z.number(), isSourced: z.number(), stockLevel: z.string(), soldCount: z.number(), saleNotice: z.string().default(""), maxPerOrder: z.number().default(10), isGpt: z.boolean().default(false), en: z.record(z.string(), z.string()).default({}),
         platformCommissionRate: z.string(),
         // 0193: the 选品池 product this spec belongs to (the shop shows one product with a spec selector) and how it is delivered
@@ -6286,7 +6286,7 @@ export const Actions = {
               return { id: f.id, name: f.name, description: f.description, priceDeltaYuan: f.priceDeltaYuan, requiredFields: fields.map((x) => ({ key: x.key, label: x.label, placeholder: x.placeholder ?? "", required: !!x.required, secret: !!x.secret, multiline: !!x.multiline })) };
             });
         return {
-          id: s.id, name: s.name, description: s.description, intro: s.intro, mustRead: s.mustRead, mustReadAck: s.mustReadAck ?? 0,
+          id: s.id, name: s.name, description: s.description, intro: s.intro, mustRead: s.mustRead, mustReadAck: s.mustReadAck ?? 0, logoUrl: s.logoUrl ?? "",
           priceYuan: isSourcedSpec ? s.priceYuan : (agentPriceMap.get(s.id) ?? s.priceYuan), basePriceYuan: s.priceYuan,
           ...publicStock(s.inventoryMode, s.inventoryMode === "pool" ? (codeCounts.get(s.id) ?? 0) : s.inventoryQty),
           ...(gptNotices.get(s.id) ? { stockLevel: "sold_out", inventoryQty: 0 } : {}),
@@ -6328,7 +6328,7 @@ export const Actions = {
       // Recommended strip: brand-level flag, global across categories, never
       // scoped by the selected category or the search text (unchanged rule).
       const recommended = visibleBrands
-        .flatMap((b) => specRows.filter((s) => s.brandId === b.id && (s.isFeatured === 1 || b.isFeatured === 1)).map((s) => ({ brand: { id: b.id, name: b.name, subtitle: b.subtitle, accent: b.accent, isFeatured: b.isFeatured, en: englishOf(trRows, "brand", b.id) }, spec: mapSpec(s) })))
+        .flatMap((b) => specRows.filter((s) => s.brandId === b.id && (s.isFeatured === 1 || b.isFeatured === 1)).map((s) => ({ brand: { id: b.id, name: b.name, subtitle: b.subtitle, accent: b.accent, isFeatured: b.isFeatured, logoUrl: b.logoUrl ?? "", coverUrl: b.coverUrl ?? "", en: englishOf(trRows, "brand", b.id) }, spec: mapSpec(s) })))
         .slice(0, 6);
       const q = (args.search ?? "").trim().toLowerCase();
       const selectedCategoryId = args.categoryId != null && activeCatIds.has(args.categoryId) ? args.categoryId : null;

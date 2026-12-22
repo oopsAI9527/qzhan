@@ -1,5 +1,5 @@
-// 商品主图 (B 端, 2026-10-31): one large picture or GIF per product (every plan), shown at the top of the product
-// in the single-page shop. PNG / JPG / WebP / GIF up to 3MB; the server checks the real type and removes metadata.
+// 商品主图 (B 端, 2026-10-31): one large picture or GIF per product (every plan), shown by every 店铺样式: LiteShop.tsx,
+// ShowcaseShop.tsx and the 商城版 (ProductCover.tsx). PNG / JPG / WebP / GIF up to 3MB; the server checks the real type and removes metadata.
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
@@ -44,7 +44,7 @@ export function BrandCoverUpload({ brandId }: { brandId: number }) {
   return (
     <div className="mt-3 rounded-[14px] border border-white/10 bg-black/25 p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1"><p className="text-[12.5px] font-black text-white">商品主图（可以是 GIF 动图）</p><p className="mt-0.5 text-[11px] text-white/45">显示在商品最上面；PNG / JPG / WebP / GIF，最多 3MB，建议横图</p></div>
+        <div className="min-w-0 flex-1"><p className="text-[12.5px] font-black text-white">商品主图（可以是 GIF 动图）</p><p className="mt-0.5 text-[11px] text-white/45">显示在商品列表和商品页最上面；PNG / JPG / WebP / GIF，最多 3MB，建议横图，比如 1280×720</p></div>
         <input ref={input} aria-label="选择商品主图" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
         <button type="button" disabled={busy} onClick={() => input.current?.click()} className="rounded-full border border-white/20 px-4 py-2 text-[12px] font-black text-white disabled:opacity-40">{busy ? "处理中…" : cover ? "换一张" : "上传主图"}</button>
         {cover ? <button type="button" disabled={busy} onClick={() => void clear()} className="rounded-full border border-red-400/40 px-4 py-2 text-[12px] font-bold text-red-300 disabled:opacity-40">去掉</button> : null}

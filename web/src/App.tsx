@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, PARTNER_SESSION, agentSettlementApi, alipayCreatePayment, alipayWapReturnedPayableYuan, bbpayCreatePayment, stripeCreatePayment, lookupGptSubscriptions, submitGptPaymentProof, wholesalerApi, xunhuCreatePayment, xunhuReturnedPayableYuan, xunhuReturnedFeeYuan, zpayCreatePayment, type AgentSettlementConfirmRow, type GptPaymentMethod, type GptSubscriptionLookupRow, type WholesalerLedgerEntry, type WholesalerOrder, type WholesalerProduct } from "./api";
 import { CardViewPanel } from "./CardView";
@@ -19,6 +19,7 @@ import { SiteNotice } from "./SiteNotice"; // 熔断时的中性提示条 (phase
 import { RetailBanner } from "./RetailClose"; // 停止零售 (B 端清单第 0 步)
 import { capturePromoterClick, forgetPromoterAttribution, promoterAttribution, PromoterJoinPage, PromoterPortalPage } from "./Referral"; // 推广员 L6
 import { ShareButton } from "./Share"; // 商品分享 (phase5-share.md)
+import { ProductCover } from "./ProductCover"; // 商品主图
 import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from "./Lottery"; // 抽奖转盘 L7
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
 import { GptOrderActions } from "./GptOrderActions";
@@ -201,7 +202,7 @@ interface PaymentNetwork { key: string; name: string; address: string; hint: str
 interface PayQuote { rate: string; dueYuan: number; usdtAmount: string | null; usdtAddress: string; usdtNetwork: string; networks: PaymentNetwork[]; alipayReceiver: string; alipayNote: string; alipayUrl: string; alipayQrUrl: string; wechatReceiver?: string; wechatNote?: string; wechatQrUrl?: string }
 /** 收款码付款: the customer scans the owner's own code (支付宝, or 微信经营码 since B 端第 2d 步) and fills in the proof */
 const isQrPayKey = (k: string | null | undefined) => k === "alipay" || k === "wechat";
-interface BrandT { id: number; name: string; subtitle: string; accent: string; logoUrl: string; isFeatured: number; categoryId: number | null; specs: SpecT[] }
+interface BrandT { id: number; name: string; subtitle: string; accent: string; logoUrl: string; coverUrl?: string; isFeatured: number; categoryId: number | null; specs: SpecT[] }
 interface CategoryT { id: number; name: string; icon: string; description: string; specCount: number }
 interface ArticleT { id: number; title: string; category: string; excerpt: string; content: string; isPinned: number; readMinutes: number; publishedLabel: string; kind: string; coverKey: string }
 interface OrderT { id: string; gptAction?: string; email?: string; brandName: string; specName: string; fulfillmentName: string; paymentName: string; paymentMethod: string; paymentProof?: string | null; payableYuan: number; discountYuan: number; usdtAmount: string | null; status: string; agentRef?: string | null; deliveryCredential: string | null; deliveryCredentialType?: string; createdAt: number; paidAt: number | null; fulfillmentStartedAt: number | null; deliveredAt: number | null; updatedAt: number | null; couponCode: string | null; paymentStatus?: string; fulfillmentStatus?: string; emailStatus?: string; emailAnomaly?: boolean; couponHold?: boolean; holdStatus?: string; canNudge?: boolean; nudgeCooldownRemainingMin?: number; lastNudgeAt?: number | null; bundleId: string | null; cartId?: string | null }
@@ -1424,6 +1425,12 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
   }, [sourcedSpecs]);
   const allSpecs = useMemo(() => [...brands, ...sourcedBrands].flatMap((b) => b.specs.map((s) => ({ brand: b, spec: s }))), [brands, sourcedBrands]);
   const detail = useMemo(() => allSpecs.find((x) => x.spec.id === detailSpecId) ?? null, [allSpecs, detailSpecId]);
+  // a product opened from far down the list starts at its top (picture, name), not in the middle of the form; 「返回购物」 goes back to where the list was
+  const listScroll = useRef(0);
+  const openProduct = (specId: number) => { listScroll.current = window.scrollY; setDetailSpecId(specId); };
+  const closeProduct = () => { const y = listScroll.current; listScroll.current = 0; setDetailSpecId(null); requestAnimationFrame(() => window.scrollTo(0, y)); };
+  const openBrandId = section === "shop" ? detail?.brand.id ?? null : null;
+  useLayoutEffect(() => { if (openBrandId != null) window.scrollTo(0, 0); }, [openBrandId]);
   const validFulfillment = useMemo(() => {
     const options = detail?.spec.fulfillment;
     return Array.isArray(options) ? options.filter(isValidFulfillmentOption) : [];
@@ -3071,12 +3078,13 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               {recommended.map(({ brand: b, spec: s }, idx) => {
                 const isGold = b.accent !== "blue";
                 return (
-                  <button key={s.id} type="button" aria-label={`${b.name} ${s.name}`} onClick={() => setDetailSpecId(s.id)}
+                  <button key={s.id} type="button" aria-label={`${b.name} ${s.name}`} onClick={() => openProduct(s.id)}
                     className="jelly-press press-rebound xp-rec-card xp-stagger-item-slow relative flex min-h-[228px] w-full flex-col overflow-hidden p-5 text-left sm:min-h-[248px] sm:p-6"
                     style={{ "--stagger-i": idx, background: isGold ? "linear-gradient(165deg, #0a0a0b 0%, #161410 52%, #211a0c 100%)" : "linear-gradient(165deg, #060b12 0%, #0c1a29 52%, #102a42 100%)", color: "#fff", border: "1px solid rgba(255,255,255,0.10)" } as CSSProperties}>
                     <div className="xp-rec-parallax-slow pointer-events-none absolute -right-10 -top-10 opacity-[0.10]" aria-hidden>
                       <svg width="180" height="180" viewBox="0 0 24 24" fill="none"><path d="m12 2 2.5 6.8L22 12l-7.5 3.2L12 22l-2.5-6.8L2 12l7.5-3.2L12 2Z" fill="#ffffff" /></svg>
                     </div>
+                    <ProductCover src={b.coverUrl} className="xp-rec-cover" />
                     <div className="relative flex items-center gap-3">
                       <span className="xp-rec-parallax inline-flex"><ProductLogo logoUrl={s.logoUrl || b.logoUrl} name={`${b.name} ${s.name}`} sizeClass="h-12 w-12" /></span>
                       <p className="text-[10.5px] font-black uppercase tracking-[0.18em]" style={{ color: isGold ? "#e3c766" : "#7cc0ff" }}>{t("shop.featured_kicker", "精选推荐")} · {t("shop.auto_delivery", "自动办理")}</p>
@@ -3123,7 +3131,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     const sold = b.specs.reduce((n, x) => n + (x.soldCount ?? 0), 0);
                     const manual = spec.sourcedDelivery === "manual";
                     return (
-                      <button key={b.id} type="button" aria-label={b.name} onClick={() => setDetailSpecId(b.specs[0]!.id)}
+                      <button key={b.id} type="button" aria-label={b.name} onClick={() => openProduct(b.specs[0]!.id)}
                         className="jelly-press press-rebound xp-matte-card xp-stagger-item"
                         style={{ "--stagger-i": idx } as CSSProperties}>
                         <span className="xp-matte-logo inline-flex"><ProductLogo logoUrl={spec.logoUrl} name={b.name} sizeClass="h-[52px] w-[52px]" /></span>
@@ -3151,10 +3159,10 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 const brandLevel = b.specs.map(levelOf).reduce((best, l) => ((STOCK_RANK[l] ?? 0) > (STOCK_RANK[best] ?? 0) ? l : best), "sold_out");
                 const brandSold = b.specs.reduce((n, s) => n + (s.soldCount ?? 0), 0);
                 return (
-                  <button key={b.id} type="button" aria-label={b.name} onClick={() => first && setDetailSpecId(first.id)}
+                  <button key={b.id} type="button" aria-label={b.name} onClick={() => first && openProduct(first.id)}
                     className="jelly-press press-rebound xp-matte-card xp-stagger-item"
                     style={{ "--stagger-i": idx } as CSSProperties}>
-                    <span className="xp-matte-logo inline-flex"><ProductLogo logoUrl={first?.logoUrl || b.logoUrl} name={first ? `${b.name} ${first.name}` : b.name} sizeClass="h-[52px] w-[52px]" /></span>
+                    <ProductCover src={b.coverUrl} className="xp-matte-cover" fallback={<span className="xp-matte-logo inline-flex"><ProductLogo logoUrl={first?.logoUrl || b.logoUrl} name={first ? `${b.name} ${first.name}` : b.name} sizeClass="h-[52px] w-[52px]" /></span>} />
                     <span className="relative z-[1] mt-3 min-w-0">
                       <span className="font-display block text-[15.5px] font-black leading-snug">{b.name}</span>
                       <span className="xp-matte-sub mt-1 text-[11.5px] leading-relaxed text-[#6b7690]">{b.subtitle} · {b.specs.length} {" "}{tz("个规格可选")}</span>
@@ -3326,9 +3334,10 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         {section === "shop" && detail && checkoutStage === "configure" && (
           <div className={desktop ? "xp-detail-grid" : undefined}>
           <div className="min-w-0">
-            <button type="button" onClick={() => setDetailSpecId(null)} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("detail.back", "返回购物")}</button>
+            <button type="button" onClick={closeProduct} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("detail.back", "返回购物")}</button>
             <TopBanner banners={storeBanners} slot="product_top" refId={detail.brand.id} lang={lang} desktop={desktop} onOpen={openBanner} />
             <div className="xp-hero xp-sheen relative mt-3 overflow-hidden rounded-[26px] border p-6 text-white" style={{ borderColor: "rgba(227,199,102,0.32)", boxShadow: "0 24px 46px rgba(0,0,0,0.45)", background: "radial-gradient(340px 170px at 82% -10%, rgba(178,138,46,.55), transparent 60%), radial-gradient(420px 220px at 8% 115%, rgba(142,207,255,.45), transparent 60%), linear-gradient(140deg,#000,#191919 55%,#2e2e2e)" }}>
+              <ProductCover src={detail.brand.coverUrl} alt={detail.brand.name} className="xp-hero-cover" lazy={false} />
               {shareOn ? <div className="absolute right-4 top-4 z-[2]"><ShareButton specId={detail.spec.id} agentRef={agentRef} lang={lang} desktop={desktop} /></div> : null}
               <p className={`text-[11px] font-bold uppercase tracking-[0.16em] opacity-85${shareOn ? " pr-24" : ""}`}>{detail.brand.name}</p>
               <h2 className="font-display metal-title mt-2 text-[30px] font-black leading-tight">{detail.brand.subtitle}</h2>
