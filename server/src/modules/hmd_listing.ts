@@ -225,7 +225,7 @@ export async function hmdView(ctx: Ctx, t = Date.now()): Promise<View> {
   const r = reportOf(ctx, site), reading = readRegularly(ctx, t);
   if (r.state === "unpriced") return { tone: "ok", title: "已收录，还没有能比价的商品", text: "货名单比的是 AI 会员、成品号、邮箱这些。商品名里写清楚是什么、多久（例如「ChatGPT Plus 1 个月 直充」），更容易认出来。" };
   if (reading || IN.has(r.state)) return { tone: "ok", title: "已收录", text: "货名单定时来读你的价格，改价、上架、卖完都会自动跟着变。" };
-  if (r.state === "wait30" || r.state === "nodate") return { tone: "wait", title: "已提交，等域名满 30 天", text: "为了防骗子站，货名单只自动收域名注册满 30 天的店。到时候自动收，你不用做什么。" };
+  if (r.state === "wait30" || r.state === "nodate") return { tone: "wait", title: "已提交，到日子自动收", text: `${r.hint || "为了防骗子站，刚注册的域名要等几天，货名单才自动收。"}到时候自动收，你不用做什么。` }; // how many days is 货名单's to say
   if (["received", "queued", "pending"].includes(r.state)) return { tone: "wait", title: "已提交，等货名单处理", text: "一般几十分钟到一天。你不用做什么。" };
   if (r.state && r.state !== "unknown") return { tone: "bad", title: r.title || "暂时没收", text: [r.hint, r.tip].filter(Boolean).join("") };
   if (!keysIn(ctx)) return { tone: "wait", title: "等你开张", text: "先填好 Cloudflare 人机验证的两个钥匙（没填的话顾客下不了单），填好以后自动提交。" };

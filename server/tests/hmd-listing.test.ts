@@ -186,6 +186,17 @@ describe("telling 货名单 where the shop is", () => {
     expect((await hmdView(ctx, T)).title).toBe("等你上架");
   });
 
+  test("waiting for its domain to be old enough: how many days is 货名单's own words, not ours (30 became 7 on 2026-12-27)", async () => {
+    answer = says("received");
+    await hmdListingTick(ctx, hmd, T);
+    for (const state of ["wait30", "nodate"]) {
+      answer = says(state);
+      await hmdListingTick(ctx, hmd, T + (state === "wait30" ? 1 : 2) * DAY);
+      const v = await hmdView(ctx, T);
+      expect(v).toEqual({ tone: "wait", title: "已提交，到日子自动收", text: "提示到时候自动收，你不用做什么。" });
+    }
+  });
+
   test("said no: the program never asks again, the owner sees why; the switch off and on sends it once more", async () => {
     answer = says("received");
     await hmdListingTick(ctx, hmd, T);
