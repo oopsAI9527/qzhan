@@ -41,12 +41,13 @@ jobs:
       - name: GitHub 发布页
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # 标签也可以在网页上「新建发布」时顺手建：那样发布页已经有了，这里只把文件放上去
+        # 标签也可以在网页上「新建发布」时顺手建：那样发布页已经有了，这里只把文件放上去。
+        # 网页上勾「Set as a pre-release」再发布：文件放好以前，安装和升级拿到的还是上一版；放好以后这里才把它设成最新版。前面哪一步没过，也就一直是上一版。
         run: |
           FILES="dist/qzhan.tar.gz dist/qzhan.tar.gz.sha256 dist/site/install.sh dist/site/latest.txt"
           if gh release view "$VERSION" >/dev/null 2>&1; then
             gh release upload "$VERSION" $FILES --clobber
-            gh release edit "$VERSION" --title "Q站 $VERSION" --notes-file CHANGELOG.md
+            gh release edit "$VERSION" --title "Q站 $VERSION" --notes-file CHANGELOG.md --prerelease=false --latest
           else
             gh release create "$VERSION" $FILES --title "Q站 $VERSION" --notes-file CHANGELOG.md --verify-tag
           fi
