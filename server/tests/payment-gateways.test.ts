@@ -64,7 +64,7 @@ describe("虎皮椒 through an admin instance", () => {
     expect(c.payableYuan).toBe("181.28"); // 176 × 1.03
     const sent = created.at(-1)!;
     expect(sent.notify_url).toBe("https://aiqq.io/pay/notify/xh-1");
-    expect(sent.return_url).toStartWith("https://aiqq.io/#/order/"); // not the foreign origin
+    expect(sent.return_url).toBe(`https://aiqq.io/order/${o.id}`); // not the foreign origin
     expect(order(o.id).gateway_payable).toBe("181.28");
 
     // the fee rate changes while the pay page is open: the callback still matches
@@ -195,6 +195,22 @@ describe("ZPay with the old environment variables", () => {
     q.sign = signParams(q, ZP_KEY);
     expect((await fetch(`${s.url}/zpay/notify?${new URLSearchParams(q)}`)).status).toBe(400);
     expect(order(o2.id).status).toBe("待支付");
+  });
+
+  // PerPay refuses a return_url with a fragment (invalid_return_url) before it makes the order, so the customer never saw its pay page
+  test("the way back has no 「#」, and it opens the order page with whatever the platform added to it", async () => {
+    const o = await place(zpOpt);
+    const c = await s.call("zpayCreatePayment", { orderId: o.id, email: o.email, lookupPassword: PASSWORD, payType: "alipay", origin: "https://aiqq.io" });
+    const sent = Object.fromEntries(new URL(c.payUrl).searchParams);
+    expect(sent.return_url).toBe(`https://aiqq.io/order/${o.id}`);
+    expect(sent.sign).toBe(signParams(sent, ZP_KEY)); // signed as sent
+    const back = new URL(sent.return_url!);
+    for (const added of ["", `?pid=1001&out_trade_no=${o.id}&trade_status=TRADE_SUCCESS&sign=x`]) {
+      const r = await fetch(`${s.url}${back.pathname}${added}`, { redirect: "manual" });
+      expect([r.status, r.headers.get("location"), r.headers.get("cache-control")]).toEqual([302, `/#/order/${o.id}`, "no-store"]);
+    }
+    // coming back is not a payment
+    expect(order(o.id).status).toBe("待支付");
   });
 
   test("unknown instance on the generic route is 404", async () => {

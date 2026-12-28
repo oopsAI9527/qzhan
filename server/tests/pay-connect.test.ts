@@ -175,6 +175,7 @@ test("approved scope, live check, recipient confirmation, checkout and signed ca
   const params = new URL(created.payUrl).searchParams;
   expect(params.get("type")).toBe("wxpay");
   expect(params.get("notify_url")).toBe("https://shop.example/pay/notify/" + row.k);
+  expect(params.get("return_url")).toBe("https://shop.example/order/" + o.order.id);
   const notify = async (type = "wxpay") => {
     const data = {
       pid: creds.pid,

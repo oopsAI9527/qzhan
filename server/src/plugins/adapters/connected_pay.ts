@@ -1,5 +1,6 @@
 import type { InstanceInfo, PaymentAdapter } from "../types";
 import type { Channel } from "../../core/pay_directory";
+import { orderReturnUrl } from "../../core/pay_return";
 import { buildSubmitUrl, verifyCallback } from "../../zpay";
 
 export type PaymentBinding = {
@@ -78,7 +79,7 @@ export function connectedPay(channel: Channel): PaymentAdapter {
         payableYuan: Number(payable),
         payType: channel,
         notifyUrl: origin + "/pay/notify/" + inst.key,
-        returnUrl: origin + "/#/order/" + orderId,
+        returnUrl: orderReturnUrl(origin, orderId),
         sitename: siteName,
         money: payable,
       });

@@ -85,6 +85,7 @@ import type { ActionDef, Ctx } from "./space-sdk";
 import { getZPayConfig, verifyCallback, parseCallback, callbackParamsToRecord, zpayPayable } from "./zpay";
 import { eq } from "drizzle-orm";
 import * as schema from "./schema";
+import { orderReturnTarget } from "./core/pay_return";
 import { requireStartable } from "./core/start_guard";
 
 const RUNNER_ROOT = join(import.meta.dir, "..");
@@ -1089,6 +1090,9 @@ async function answerRequest(req: Request): Promise<Response> {
       if (page) { res.headers.set("cache-control", "no-store"); res.headers.set("referrer-policy", "no-referrer"); }
       return res;
     }
+    // back from a payment platform: on to the app's own order page
+    const orderPage = orderReturnTarget(url.pathname);
+    if (orderPage) return new Response(null, { status: 302, headers: { location: orderPage, "cache-control": "no-store" } });
     // 商品分享: /p/<id> and /r/<code>/p/<id> — a card for crawlers, a redirect into the shop for people
     const shareRoute = matchShareRoute(url.pathname);
     if (shareRoute) { const r = await handleShareRoute(ctx, req, url, shareRoute); if (r) return r; }

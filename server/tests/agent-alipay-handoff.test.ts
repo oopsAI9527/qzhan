@@ -91,8 +91,8 @@ test("paying on the partner domain hands off to the main site's payment page; th
   expect(p.ok).toBe(true);
   expect(p.payableYuan).toBe(expectedTotal);
   const ap = new URL(p.payUrl);
-  expect(ap.searchParams.get("return_url")).toBe(`https://${AGENT_HOST}/#/order/${order.id}`);
-  expect(JSON.parse(ap.searchParams.get("biz_content")!).quit_url).toBe(`https://${AGENT_HOST}/#/order/${order.id}`);
+  expect(ap.searchParams.get("return_url")).toBe(`https://${AGENT_HOST}/order/${order.id}`);
+  expect(JSON.parse(ap.searchParams.get("biz_content")!).quit_url).toBe(`https://${AGENT_HOST}/order/${order.id}`);
   const notifyUrl = ap.searchParams.get("notify_url")!;
   expect(notifyUrl).toBe(`https://aiqq.io/pay/notify/${instKey}`);
   expect((s.db.query("SELECT payment_instance_key k, gateway_payable g FROM orders WHERE id = ?").get(order.id) as any)).toEqual({ k: instKey, g: expectedTotal });
@@ -149,7 +149,7 @@ test("a partner-site cart hands off its lead order, with every item on the page"
   expect(info.orderAmountYuan).toBe(Number(c.payableYuan).toFixed(2));
   const p = await callOn("aiqq.io", "payHandoffAlipay", { orderId, token });
   const ap = new URL(p.payUrl);
-  expect(ap.searchParams.get("return_url")).toBe(`https://${AGENT_HOST}/#/order/${c.leadOrderId}`);
+  expect(ap.searchParams.get("return_url")).toBe(`https://${AGENT_HOST}/order/${c.leadOrderId}`);
   expect(JSON.parse(ap.searchParams.get("biz_content")!).subject).toContain("等 2 件");
 }, 60_000);
 
@@ -172,7 +172,7 @@ test("the main site is unchanged: Alipay opens directly and returns to the main 
   expect(r.reason).toBe("created");
   const ap = new URL(r.payUrl);
   expect(ap.origin).toBe(`http://127.0.0.1:${gateway.port}`);
-  expect(ap.searchParams.get("return_url")).toBe(`https://aiqq.io/#/order/${order.id}`);
+  expect(ap.searchParams.get("return_url")).toBe(`https://aiqq.io/order/${order.id}`);
   expect(ap.searchParams.get("notify_url")).toBe(`https://aiqq.io/pay/notify/${instKey}`);
   // the token path is not a way round email + lookup password on the main site either
   expect((await callOn("aiqq.io", "alipayCreatePayment", { orderId: order.id, email, lookupPassword: "wrong-pass" })).reason).toBe("order_not_found");

@@ -28,7 +28,7 @@ jobs:
         run: >
           docker run --rm -v "$PWD:/mnt" -w /mnt
           mirror.gcr.io/koalaman/shellcheck:stable@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f
-          -S warning install.sh bin/qzhan scripts/make-release.sh scripts/install-check.sh
+          -S warning install.sh bin/qzhan scripts/make-release.sh scripts/install-check.sh scripts/ci-own-network.sh
       - run: docker build --build-arg QZHAN_VERSION=ci -t qzhan:ci .
       - name: 第一次启动能做完（领店主密钥、建定时任务钥匙）
         run: |
@@ -52,7 +52,8 @@ jobs:
       - name: 照店主的样子把 install.sh 真的装一遍（从头装、装到一半接着装、装好以后再运行）
         run: |
           rm -f .env
-          sudo bash scripts/install-check.sh qzhan:ci
+          sudo -E bash scripts/ci-own-network.sh
+          sudo ip netns exec shop bash scripts/install-check.sh qzhan:ci
   # 一台还没有 Docker 的新服务器：装 Docker → 核对公开的安装包 → 拉公开的镜像 → 启动。版本写死：发布过程中「最新版」的文件还没传上去
   fresh:
     runs-on: ubuntu-24.04
@@ -67,12 +68,13 @@ jobs:
           if command -v docker; then echo "Docker 还在"; exit 1; fi
       - name: 从头装
         run: |
+          sudo -E bash scripts/ci-own-network.sh
           curl -fsSLO https://github.com/sanqian30006688/qzhan/releases/download/v1.4.0/qzhan.tar.gz
-          sudo bash install.sh --package qzhan.tar.gz --sha256 edc0e6a85975ca97f5d519de9175901186fcb0927398477e181ed462afea6758 \
+          sudo ip netns exec shop bash install.sh --package qzhan.tar.gz --sha256 edc0e6a85975ca97f5d519de9175901186fcb0927398477e181ed462afea6758 \
             --yes --domain shop.qzhan-check.internal --email owner@example.com --name 试装的店 | sed -E 's/(店主密钥：).+/\1（不打印）/'
           got=""
           for i in $(seq 1 20); do
-            got="$(curl -fsSk --resolve shop.qzhan-check.internal:443:127.0.0.1 https://shop.qzhan-check.internal/bigejia.json || true)"
+            got="$(sudo ip netns exec shop curl -fsSk --resolve shop.qzhan-check.internal:443:127.0.0.1 https://shop.qzhan-check.internal/bigejia.json || true)"
             case "$got" in *'"name":"试装的店"'*) break ;; esac
             sleep 1
           done
