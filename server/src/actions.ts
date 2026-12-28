@@ -69,6 +69,7 @@ import { upstreamFormatProblem } from "./core/upstream_format";
 import { listProducts as prodsellerListProducts } from "../../card-providers/prodseller/prodseller";
 import { currentPlan, mailDailyCap, mailPromo, partnersOpen, storefrontOff, switchRefusal } from "./core/plan";
 import { payIpRefusal } from "./core/pay_ip";
+import { orderReturnUrl } from "./core/pay_return";
 import { cfMailOpen, sendViaCloudflare } from "./core/cf_mail";
 import { refund as refundPipeline, registerRefundStep } from "./core/refund";
 import { delayedSettingsOn, registerDelayedApplier, requestDelayedChange, setDelayedChangeMailer } from "./core/delayed_change";
@@ -5348,7 +5349,7 @@ async function createGatewayPayment(ctx: Ctx, args: { orderId: string; email?: s
   const res = await adapter.create({
     // the real product name; a cart: "the first item 等 N 件"
     inst, orderId: order.id, subject: (target.cart && target.cart.itemCount > 1 ? `${order.specName} 等 ${target.cart.itemCount} 件` : order.specName) || `${siteName(ctx)}商品`, payable, variant: args.variant ?? "",
-    notifyUrl: `${notifyBase}${notifyPath}`, returnUrl: `${returnBase}/#/order/${order.id}`, siteName: siteName(ctx),
+    notifyUrl: `${notifyBase}${notifyPath}`, returnUrl: orderReturnUrl(returnBase, order.id), siteName: siteName(ctx),
     timeoutMin: Math.min(25, Math.max(5, leftMin)),
     refs: gatewayRefs(ctx, order.id),
   });
